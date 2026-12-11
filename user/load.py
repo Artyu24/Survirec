@@ -12,13 +12,13 @@ DUMMY_OBJECTIVES: tuple[str, ...] = (
 	*(f"start_{dimension}" for dimension in DIMENSIONS), *(f"keyframe_{dimension}" for dimension in DIMENSIONS), *(f"delta_{dimension}" for dimension in DIMENSIONS),
 	"pose_flags", "next_pose_flags", "is_pose_fixed", "turns_body", "is_still", "is_still_placed", "is_near", "own_range",
 	"equipment_index", "next_equipment_keyframe", "is_equipment_forced", "has_swings", "swing_index", "next_swing_tick",
-	"group_id", "group_loop", "group_start_tick", "restart_pending",
+	"group_id", "group_loop", "group_start_tick", "restart_pending", "walk_back_ticks", "yaw_offset",
 	# Played back actions
 	"has_actions", "action_index", "next_action_tick", "restore_mode", "hit_players", "next_release_tick", "redstone", "pulse_end_tick",
 	*(f"start_block_{axis}" for axis in AXES), *(f"command_block_{axis}" for axis in AXES),
 	# Players: recording state
 	"player_id", "record_tick", "keyframe_step", "ticks_since_keyframe", "recorded_keyframes", "chunk_keyframes", "last_swing_tick",
-	"is_challenge", "challenge_ticks", "waited_group", "armed_kind",
+	"is_challenge", "challenge_ticks", "waited_group", "armed_kind", "countdown_ticks",
 	*(f"recorded_{dimension}" for dimension in DIMENSIONS), *(f"record_start_{dimension}" for dimension in DIMENSIONS),
 	"previous_sneak_time", "previous_swim_distance", "previous_glide_distance",
 	# Players: recorded actions
@@ -74,6 +74,8 @@ def main() -> None:
 {defaults}execute unless data storage {ns}:config range run data modify storage {ns}:config range set value 128
 function {functions}/menu/set_head_texture
 execute store result score #instance_count {ns}.data if entity @e[tag={ns}.instance]
+# entities that appeared before walk_back existed keep their 2 seconds
+execute as @e[tag={ns}.instance] unless score @s {ns}.walk_back_ticks matches -2147483648.. run scoreboard players set @s {ns}.walk_back_ticks 40
 
 # Hidden dimension holding the block copies
 execute in {ns}:vault run forceload add {VAULT_CHUNKS}
@@ -88,6 +90,7 @@ execute if score #tick {ns}.data matches 1000000.. run scoreboard players set #t
 # Players: rejoin, menu item, recordings
 execute as @a[scores={{{ns}.left_game=1..}}] run function {functions}/record/on_rejoin
 execute as @a[scores={{{ns}.item_uses=1..}}] if items entity @s weapon.* {MENU_MATCH.format(ns=ns)} run function {functions}/menu/open
+execute as @a[tag={ns}.armed,scores={{{ns}.countdown_ticks=1..}}] at @s run function {functions}/countdown/tick
 execute as @a[tag={ns}.recording] at @s run function {functions}/record/tick
 
 # Every 10 ticks: players near the entities, armed recordings, entity count (corrects kills and chunk loads)

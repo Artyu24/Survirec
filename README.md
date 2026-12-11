@@ -25,7 +25,7 @@ Everything goes through the **function tags** `#survirec:v1/...`. Each one takes
 function #survirec:v1/start {with:{name:"walk",every:4}}
 ```
 
-You get a stop item (right-click to stop, sneak + right-click to also walk back to the start) and red buttons in the chat.
+The recording starts after a 3 2 1 countdown. You get a stop item (right-click to stop, sneak + right-click to also walk back to the start) and red buttons in the chat. The crouch of a sneak + right-click is not kept in the sequence.
 When the recording ends, click the **yellow button** in the chat to copy the playback command, then paste it in a command block.
 Run `function #survirec:v1/help` (as a player) for the in-game help, one dialog per topic with copy buttons.
 
@@ -33,15 +33,15 @@ Run `function #survirec:v1/help` (as a player) for the in-game help, one dialog 
 
 | Function tag                | `with` fields (defaults)                                                         |
 | --------------------------- | -------------------------------------------------------------------------------- |
-| `#survirec:v1/start`        | `name` (`"rec"`), `every` (`4`), `group` (`""`), `group_radius` (`50`). Run as the player to record |
+| `#survirec:v1/start`        | `name` (`"rec"`), `every` (`4`), `group` (`""`), `group_radius` (`50`), `walk_back` (`40`, ticks of the walk back added by a stop + walk back, `0` for none). Run as the player to record |
 | `#survirec:v1/stop`         | none. Run by a player: stops their recording. Run by a command block: stops all of them |
 | `#survirec:v1/stop_loop`    | none. Stops and walks back to the start point                                    |
 | `#survirec:v1/abort`        | none. Run by a player: cancels their recording. Run by a command block: cancels all of them |
 | `#survirec:v1/play`         | `name`, plus the playback fields below. Optional `data` to import a sequence     |
 | `#survirec:v1/part`         | `f`, `d`. One part of a long sequence (chain of command blocks)                  |
 | `#survirec:v1/challenge_cmd`| Same fields as `challenge`. Shows a button that copies the challenge command for a command block (used by the menu) |
-| `#survirec:v1/challenge`    | `id` (`"default"`), `time` (`30`), `group` (`"main"`), `sync` (`0`), `tp_back` (`1`). Run as the player |
-| `#survirec:v1/kill`         | `tag` or `name` (one is required). Use `kill_all` to remove everything            |
+| `#survirec:v1/challenge`    | `id` (`"default"`), `time` (`30`), `group` (`"main"`), `sync` (`0`), `tp_back` (`1`), `walk_back` (`40`, ticks the doubles take to walk back between two cycles, `0` = at once). Run as the player |
+| `#survirec:v1/kill`         | `tag`, `name` or `radius` (one is required). `radius` keeps only the entities within that many blocks of the caller, alone or with `tag` / `name`: `{name:"guard",radius:20}`. Use `kill_all` to remove everything |
 | `#survirec:v1/kill_all`     | none                                                                             |
 | `#survirec:v1/group_restart`| `group`, `radius` (`50`). Restarts the nearest scene of that group; `radius:0` restarts every scene of that name |
 | `#survirec:v1/forget`       | `name`. Deletes the stored sequence                                              |
@@ -95,8 +95,10 @@ Its last command block has one copy button per kind of entity, holding only the 
 | `name`                                 | Sequence name (letters, digits, `_`)                                    |
 | `pos`                                  | Where the entity appears. Default: where you started recording. `"~ ~ ~"` is the **center** of the command block, `"~ ~-0.5 ~"` the floor it stands on |
 | `entity`                               | `minecraft:mannequin` (default), any mob, or `minecraft:item_display`, `block_display`, `text_display` |
+| `loot`                                 | `item_display` only: loot table whose item the display shows, ex `"survisland:i/galaxy_kart"`. Applied after `nbt`. Default `""` |
 | `nbt`                                  | Entity NBT merged when it appears, as in a `/summon`: `{IsBaby:1b}`, `{Glowing:1b}`, `{item:{id:"minecraft:diamond_sword"}}`... Merged last, so it wins over the other fields, except `Tags` which is ignored. Default `{}` |
 | `size`                                 | Scale. `1` normal, `0.5` half, `2` double (`transformation` on a display) |
+| `yaw_offset`                           | Degrees always added to the recorded rotation, ex `90` to turn a display a quarter. Default `0` |
 | `loop`                                 | `1` loop, `0` play once and stay, `2` play once and disappear (no death animation, nothing dropped) |
 | `redstone`                             | `1`: at the end of every loop, a redstone block is placed 2 blocks above the command block that started the playback (one block gap, so it does not power the launching command block again), and removed 4 ticks later (a pulse, so a command block placed right next to it fires every time). Nothing is placed if that spot is not empty. With a `group`, at the end of every group cycle. Default `0` |
 | `restore`                              | World restoring: `1` at every new loop (default), `2` also when the entity ends (`loop` 0 or 2), `0` never. `kill` restores too unless `0` |
@@ -107,9 +109,11 @@ Its last command block has one copy button per kind of entity, holding only the 
 | `tag`                                  | Triggering the block again replaces the entity with this tag. The tag is global to the world: use a unique one per build, otherwise two copies of a build erase each other's entities |
 | `group`                                | Group name. Entities of the same group start and finish together (see below). `loop` then applies to the whole group |
 | `group_radius`                         | Distance (blocks, default `50`) within which an entity joins an existing group of the same name |
+| `walk_back`                            | Ticks the entity takes to walk back to its start point between two group cycles. `0`: the group starts again at once. Default `40`. Give the same value to every entity of a group |
 | `pose`                                 | Mannequin only. Empty keeps the recorded poses. Otherwise forced: `standing`, `crouching`, `swimming`, `sleeping`, `fall_flying` |
 | `skin`                                 | Player name (mannequin only)                                            |
 | `texture`                              | Base64 `textures` property value, used if `skin` is empty (mannequin only) |
+| `skin_model`                           | Mannequin only. `"slim"` or `"wide"` arms. Empty keeps the model of the skin |
 | `head` `chest` `legs` `feet` `mainhand` `offhand` | Item overrides. Empty keeps the recorded equipment. Mannequin and mobs |
 | `data`                                 | The recorded sequence (`f`, `n`, `y`, `p`, `d`, `e`, `s`, `a`). Do not edit |
 
@@ -124,7 +128,8 @@ A `transformation` in `nbt` replaces these. Displays follow the recorded rotatio
 ## Challenge groups
 
 Every double belongs to a group (`main` by default). Doubles of the same player and group start and finish together:
-a shorter double stays frozen on its last position until the longest one is done, then all of them walk back to their start point (2 seconds) and start again together.
+a shorter double stays frozen on its last position until the longest one is done, then all of them walk back to their start point (`walk_back` ticks, 2 seconds by default) and start again together.
+A challenge starts after a 3 2 1 countdown, except when it waits for its group.
 Triggering a challenge again removes the player's previous double for that `id` and records a new one.
 When the time is up, the player is teleported back to where the recording started, facing the same way (`tp_back:1`, default). With `tp_back:0`, they stay where they are.
 Several players can record at the same time, each one their own sequence or challenge.
@@ -139,7 +144,7 @@ execute as @p run function #survirec:v1/challenge {with:{id:"a",time:10,group:"s
 execute as @p run function #survirec:v1/challenge {with:{id:"b",time:10,group:"scene1",sync:1}}
 ```
 
-If the group has no double yet, the recording starts at once. `#survirec:v1/abort` cancels an armed recording.
+If the group has no double yet, the recording starts after the countdown. While it waits, the action bar shows the time left before the group starts again. `#survirec:v1/abort` cancels an armed recording.
 
 ## Actions
 
@@ -180,7 +185,7 @@ Entities of the same group wait for the longest one. What happens next depends o
 
 | `loop` | When all the entities of the group have finished                                  |
 | ------ | --------------------------------------------------------------------------------- |
-| `1`    | They walk back to their start point (2 seconds) and start again together (default) |
+| `1`    | They walk back to their start point (`walk_back` ticks, 2 seconds by default) and start again together (default) |
 | `0`    | They stay frozen on their last position                                           |
 | `2`    | They disappear                                                                    |
 
@@ -194,7 +199,7 @@ To record a new take in sync with a group, give `group` to `#survirec:v1/start`:
 function #survirec:v1/start {with:{name:"b",every:4,group:"scene1"}}
 ```
 
-The recording joins the nearest `scene1` within `group_radius` blocks of the player, is armed, and starts when that group starts a new cycle. If there is no such group nearby, it starts at once. `#survirec:v1/abort` cancels it.
+The recording joins the nearest `scene1` within `group_radius` blocks of the player, is armed, and starts when that group starts a new cycle. If there is no such group nearby, it starts after the countdown. While it waits, the action bar shows the time left. `#survirec:v1/abort` cancels it.
 
 ## Permissions
 

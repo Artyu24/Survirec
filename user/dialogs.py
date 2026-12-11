@@ -83,12 +83,13 @@ def main() -> None:
 				{"id": "8", "display": text("Légère (8)")},
 			]},
 			text_input("group", "Groupe (optionnel)", ""),
+			text_input("walk_back", "Retour au départ (ticks)", "40", max_length=5),
 		],
 		"columns": 1,
 		"actions": [{
 			"label": text("Démarrer", "green"), "width": 200,
 			"tooltip": text("Avec un groupe, l'enregistrement attend le prochain cycle du groupe"),
-			"action": {"type": "minecraft:dynamic/run_command", "template": f'function {api}/start {{with:{{name:"$(name)",every:$(every),group:"$(group)"}}}}'},
+			"action": {"type": "minecraft:dynamic/run_command", "template": f'function {api}/start {{with:{{name:"$(name)",every:$(every),group:"$(group)",walk_back:$(walk_back)}}}}'},
 		}],
 		"exit_action": back(f"{ns}:menu"),
 	})
@@ -103,12 +104,13 @@ def main() -> None:
 			text_input("group", "Groupe", "main"),
 			toggle("sync", "Démarrer au prochain cycle du groupe", initial=False),
 			toggle("tp_back", "Revenir au point de départ à la fin", initial=True),
+			text_input("walk_back", "Retour des doubles au départ (ticks)", "40", max_length=5),
 		],
 		"columns": 1,
 		"actions": [{
 			"label": text("📋 Copier la commande", "yellow"), "width": 200,
 			"action": {"type": "minecraft:dynamic/run_command",
-				"template": f'function {api}/challenge_cmd {{with:{{id:"$(id)",time:$(time),group:"$(group)",sync:$(sync),tp_back:$(tp_back)}}}}'},
+				"template": f'function {api}/challenge_cmd {{with:{{id:"$(id)",time:$(time),group:"$(group)",sync:$(sync),tp_back:$(tp_back),walk_back:$(walk_back)}}}}'},
 		}],
 		"exit_action": back(f"{ns}:menu"),
 	})

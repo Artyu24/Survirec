@@ -44,7 +44,7 @@ $execute positioned $(pos) run function {functions}/spawn/summon
 	))
 
 	write_versioned_function("challenge/start_from_call", f"""
-$data merge storage {storage.challenge_call} {{id:"$(id)",time:$(time),group:"$(group)",sync:$(sync),tp_back:$(tp_back)}}
+$data merge storage {storage.challenge_call} {{id:"$(id)",time:$(time),group:"$(group)",sync:$(sync),tp_back:$(tp_back),walk_back:$(walk_back)}}
 function {functions}/challenge/start
 """)
 
@@ -118,8 +118,20 @@ data modify storage {call} sequence set value {{}}
 	write_versioned_function("sequence/store", f"$data modify storage {ns}:data seqs.$(name) set from storage {call} sequence")
 
 	## Removing playback entities
+	in_radius: str = ",distance=..$(radius)"
 	write_versioned_function("kill/by_tag", kill_tagged(ns, functions, f"{ns}.tag.$(tag)"))
 	write_versioned_function("kill/by_name", kill_tagged(ns, functions, f"{ns}.sequence.$(name)"))
+	write_versioned_function("kill/by_tag_in_radius", kill_tagged(ns, functions, f"{ns}.tag.$(tag)", in_radius))
+	write_versioned_function("kill/by_name_in_radius", kill_tagged(ns, functions, f"{ns}.sequence.$(name)", in_radius))
+	write_versioned_function("kill/all_in_radius", kill_tagged(ns, functions, f"{ns}.instance", in_radius))
+	write_versioned_function("kill/in_radius", f"""
+# around the caller: the command block or the player
+execute store result score #kill_radius {ns}.data run data get storage {call} options.radius
+execute unless score #kill_radius {ns}.data matches 1.. run return run {info("radius doit être un nombre de blocs (1 ou plus).", "red")}
+execute if data storage {call} options.tag run return run function {functions}/kill/by_tag_in_radius with storage {call} options
+execute if data storage {call} options.name run return run function {functions}/kill/by_name_in_radius with storage {call} options
+function {functions}/kill/all_in_radius with storage {call} options
+""")
 	write_versioned_function("kill/all", f"""
 scoreboard players set #restore_on_kill {ns}.data 1
 execute as @e[tag={ns}.entity] run function {functions}/playback/delete
@@ -165,8 +177,8 @@ execute if entity @s[tag={ns}.recording] run return run {say(text("Tu es déjà 
 execute if entity @s[tag={ns}.armed] run return run {say(text("Ton enregistrement est déjà armé (", "red"), text(f"{api}/abort", "gold"), text(" pour l'annuler).", "red"))}
 $scoreboard players set #keyframe_step {ns}.data $(every)
 execute unless score #keyframe_step {ns}.data matches 1..100 run return run {info("every doit être entre 1 et 100.", "red")}
-$data modify storage {storage.recording} meta set value {{name:"$(name)",keyframe_step:$(every),group:"$(group)",group_radius:$(group_radius)}}
-execute if data storage {call} options{{group:""}} run return run function {functions}/record/begin
+$data modify storage {storage.recording} meta set value {{name:"$(name)",keyframe_step:$(every),group:"$(group)",group_radius:$(group_radius),walk_back:$(walk_back)}}
+execute if data storage {call} options{{group:""}} run return run function {functions}/record/count_down
 function {functions}/record/arm_with_nearest_group with storage {call} options
 """)
 

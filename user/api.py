@@ -13,7 +13,7 @@ from .common import PLAYBACK_FIELDS, Storages, compound, say, text
 from .help_pages import PAGES
 
 # Constants
-CHALLENGE_DEFAULTS: str = '{id:"default",time:30,group:"main",sync:0,tp_back:1}'
+CHALLENGE_DEFAULTS: str = '{id:"default",time:30,group:"main",sync:0,tp_back:1,walk_back:40}'
 """ Default fields of #survirec:v1/challenge (and challenge_cmd, which shows the command instead of starting it). """
 
 SIGNALS: tuple[str, ...] = ("on_record_start", "on_record_stop", "on_spawn")
@@ -80,7 +80,7 @@ def entry_points(ns: str, functions: str, api: str) -> dict[str, EntryPoint | st
 	""" Public function tag name -> how its call is handled (an EntryPoint, or a hand-written body). """
 	call: str = Storages(ns).call
 	return {
-		"start":			EntryPoint("record/start_from_call", '{name:"rec",every:4,group:"",group_radius:50}', required=("name",), optional=("group",)),
+		"start":			EntryPoint("record/start_from_call", '{name:"rec",every:4,group:"",group_radius:50,walk_back:40}', required=("name",), optional=("group",)),
 		"stop":				EntryPoint("record/stop_from_call"),
 		"stop_loop":		EntryPoint("record/stop_loop_from_call"),
 		"abort":			EntryPoint("record/abort_from_call"),
@@ -102,9 +102,10 @@ function {functions}/sequence/collect_part
 {merge(ns, "{}")}
 scoreboard players set #has_bad_name {ns}.data 0
 {check_name(ns, functions, "tag", required=True, condition=f"if data storage {call} options.tag ")}{check_name(ns, functions, "name", required=True, condition=f"if data storage {call} options.name ")}execute if score #has_bad_name {ns}.data matches 1 run return run function {functions}/name/report_invalid
+execute if data storage {call} options.radius run return run function {functions}/kill/in_radius
 execute if data storage {call} options.tag run return run function {functions}/kill/by_tag with storage {call} options
 execute if data storage {call} options.name run return run function {functions}/kill/by_name with storage {call} options
-{say(text("kill demande un filtre (tag ou name). Pour tout supprimer : ", "red"), text(f"{api}/kill_all", "gold", "bold:true"))}
+{say(text("kill demande un filtre (tag, name ou radius). Pour tout supprimer : ", "red"), text(f"{api}/kill_all", "gold", "bold:true"))}
 """,
 		"kill_all":			EntryPoint("kill/all"),
 		"group_restart":	EntryPoint("group/restart_from_call", '{group:"",radius:50}'),

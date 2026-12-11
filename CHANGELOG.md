@@ -1,10 +1,25 @@
 # Changelog
 
+## 1.4.0
+- Added: `loot` playback field, a loot table whose item an `item_display` shows.
+- Added: `skin_model` playback field, `"slim"` or `"wide"` arms for a mannequin.
+- Added: `yaw_offset` playback field, degrees always added to the recorded rotation.
+- Added: `walk_back` field on `play` and `challenge`: ticks the entities take to walk back between two group cycles, `0` to start again at once. On `start`, the ticks of the walk back added by a stop + walk back (it was 10 keyframes).
+- Added: a 3 2 1 countdown before a recording or a challenge starts, except when it waits for its group.
+- Added: while a recording waits for its group, the action bar shows the time left before the group starts again.
+- Added: `radius` field on `#survirec:v1/kill`, alone or with `tag` / `name`: only the playback entities within that many blocks of the caller.
+- Changed: the crouch of a sneak + right-click on the stop item is no longer kept at the end of the sequence.
+
+## 1.3.2
+- Changed: chat messages start with a camera emoji instead of `[Survirec]`, shorter lines.
+
+## 1.3.1
+- Changed: the Mannequin and Mob copy buttons of an export no longer have an explanation after them.
+
 ## 1.3.0
 - Added: the end of an export offers one copy of the playback command per kind of entity (mannequin, mob, item, block and text display), each with only the fields that entity uses.
 - Added: `nbt` playback field, entity NBT merged when the entity appears (`Tags` excepted).
 - Added: display entities (`item_display`, `block_display`, `text_display`) glide between moves, take `size` through their `transformation`, and a block display is centered on its position.
-- Changed: chat messages start with a camera emoji instead of `[Survirec]`, shorter lines.
 - Changed (performance): a recording reads the player position and rotation on a marker instead of the player itself, which no longer serializes the player 5 times per keyframe.
 
 ## 1.2.0

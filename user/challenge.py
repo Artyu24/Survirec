@@ -5,7 +5,10 @@ from stewbeet import Mem, write_versioned_function
 from .common import ARMED, DIMENSIONS, TELEPORT_SCALES, Storages, build_sequence, check_group_alive, info, kill_tagged, say, text, timer
 
 # Constants
-CHALLENGE_INPUT: tuple[str, ...] = ("id", "time", "group", "sync", "tp_back")
+COUNTDOWN_SECONDS: tuple[int, ...] = (3, 2, 1)
+""" Numbers shown before a recording or a challenge starts, one per second. """
+
+CHALLENGE_INPUT: tuple[str, ...] = ("id", "time", "group", "sync", "tp_back", "walk_back")
 """ Fields of #survirec:v1/challenge, copied to <ns>:challenge when the challenge starts. """
 
 
@@ -22,16 +25,63 @@ def main() -> None:
 execute store result score @s {ns}.waited_group run data get storage {challenge} group_id
 scoreboard players operation #waited_group {ns}.data = @s {ns}.waited_group
 {check_group_alive(ns)}
-execute if score #group_alive {ns}.data matches 0 run return run function {functions}/challenge/launch
+execute if score #group_alive {ns}.data matches 0 run return run function {functions}/countdown/start
+scoreboard players set @s {ns}.countdown_ticks 0
 tag @s add {ns}.armed
 {info(ARMED)}
 """)
 
 	write_versioned_function("challenge/check_armed", f"""
-title @s actionbar [{text("⏳ ", "gold")},{text("EN ATTENTE DU PROCHAIN CYCLE ", "white", "bold:true")},{text("du groupe", "gray")}]
+execute if score @s {ns}.countdown_ticks matches 1.. run return 0
 scoreboard players operation #waited_group {ns}.data = @s {ns}.waited_group
 {check_group_alive(ns)}
-execute if score #group_alive {ns}.data matches 0 run function {functions}/challenge/launch
+execute if score #group_alive {ns}.data matches 0 run return run function {functions}/challenge/launch
+# the group starts again once its longest member has played to the end and walked back
+scoreboard players set #wait_ticks {ns}.data 0
+execute as @e[tag={ns}.instance] if score @s {ns}.group_id = #waited_group {ns}.data run function {functions}/challenge/measure_member_wait
+scoreboard players operation #seconds {ns}.data = #wait_ticks {ns}.data
+scoreboard players add #seconds {ns}.data 19
+{timer(ns, f'{text("⏳ ", "gold")},{text("EN ATTENTE DU GROUPE ", "white", "bold:true")},{text("Départ dans ", "gray")}', 'color:"gold",bold:true')}
+""")
+
+	write_versioned_function("challenge/measure_member_wait", f"""
+scoreboard players set #member_wait {ns}.data 0
+execute if score @s {ns}.play_state matches 2 run scoreboard players operation #member_wait {ns}.data = @s {ns}.keyframe_divisor
+execute if score @s {ns}.play_state matches 2 run scoreboard players operation #member_wait {ns}.data -= @s {ns}.keyframe_progress
+execute if score @s {ns}.play_state matches 1 if score @s {ns}.speed matches 1.. run function {functions}/challenge/measure_playing_member
+execute if score #member_wait {ns}.data > #wait_ticks {ns}.data run scoreboard players operation #wait_ticks {ns}.data = #member_wait {ns}.data
+""")
+
+	write_versioned_function("challenge/measure_playing_member", f"""
+# keyframe_progress counts hundredths of a tick at speed 100
+scoreboard players operation #member_wait {ns}.data = @s {ns}.keyframe_count
+scoreboard players operation #member_wait {ns}.data -= @s {ns}.keyframe_index
+scoreboard players operation #member_wait {ns}.data *= @s {ns}.keyframe_ticks
+scoreboard players operation #member_wait {ns}.data -= @s {ns}.keyframe_progress
+scoreboard players operation #member_wait {ns}.data /= @s {ns}.speed
+scoreboard players operation #member_wait {ns}.data += @s {ns}.walk_back_ticks
+""")
+
+	countdown_steps: str = ""
+	for seconds in COUNTDOWN_SECONDS:
+		countdown_steps += f"""execute if score @s {ns}.countdown_ticks matches {seconds * 20} run title @s title {text(str(seconds), "gold", "bold:true")}
+execute if score @s {ns}.countdown_ticks matches {seconds * 20} run playsound minecraft:block.note_block.pling master @s ~ ~ ~ 1 1
+"""
+	write_versioned_function("countdown/start", f"""
+# a recording or a challenge starts after 3 2 1: armed without a group until challenge/launch
+scoreboard players set @s {ns}.waited_group 0
+scoreboard players set @s {ns}.countdown_ticks {COUNTDOWN_SECONDS[0] * 20}
+tag @s add {ns}.armed
+title @s times 0 25 5
+function {functions}/countdown/show
+""")
+	write_versioned_function("countdown/show", countdown_steps)
+	write_versioned_function("countdown/tick", f"""
+scoreboard players remove @s {ns}.countdown_ticks 1
+execute if score @s {ns}.countdown_ticks matches 1.. run return run function {functions}/countdown/show
+title @s title {text("GO", "green", "bold:true")}
+playsound minecraft:block.note_block.pling master @s ~ ~ ~ 1 2
+function {functions}/challenge/launch
 """)
 
 	write_versioned_function("challenge/begin", f"""
@@ -100,7 +150,7 @@ scoreboard players operation @s {ns}.player_id = #next_player_id {ns}.data
 """)
 
 	write_versioned_function("challenge/spawn_double", f"""
-$data modify storage {storage.call} spawn set value {{name:"ch_$(id)_$(player_id)",entity:"minecraft:mannequin",range:0,size:1,loop:0,group_id:$(group_id),speed:100,delay:0,tag:"sv_$(id)_$(player_id)",pose:"",skin:"",texture:"",head:"",chest:"",legs:"",feet:"",mainhand:"",offhand:""}}
+$data modify storage {storage.call} spawn set value {{name:"ch_$(id)_$(player_id)",entity:"minecraft:mannequin",range:0,size:1,loop:0,group_id:$(group_id),walk_back:$(walk_back),speed:100,delay:0,tag:"sv_$(id)_$(player_id)",pose:"",skin:"",texture:"",head:"",chest:"",legs:"",feet:"",mainhand:"",offhand:""}}
 function {functions}/challenge/spawn_at_start with storage {recording} meta
 """)
 
@@ -129,7 +179,7 @@ function {functions}/challenge/save_settings with storage {storage.recorder}
 scoreboard players set @s {ns}.armed_kind 0
 execute store result score #is_synced {ns}.data run data get storage {challenge} sync
 execute if score #is_synced {ns}.data matches 1 run return run function {functions}/challenge/arm
-function {functions}/challenge/launch
+function {functions}/countdown/start
 """)
 
 	write_versioned_function("challenge/store_sequence", f"$data modify storage {ns}:data seqs.ch_$(id)_$(player_id) set from storage {recording} sequence")

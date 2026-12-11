@@ -13,7 +13,9 @@ PLAYBACK_HELP: tuple[tuple[str, str], ...] = (
 	("pos", "où ça apparaît, relatif possible (~ ~ ~ = centre du bloc)"),
 	("entity", "mannequin, zombie, item_display..."),
 	("nbt", "NBT appliqués à l'apparition, ex : {Glowing:1b} (sauf Tags)"),
+	("loot", "loot table de l'objet affiché (item_display)"),
 	("size", "taille (1 = normale)"),
+	("yaw_offset", "degrés ajoutés à la rotation, ex : 90"),
 	("loop", "1 boucle · 0 fige · 2 disparaît"),
 	("redstone", "1 = bloc de redstone 2 blocs au-dessus du command block à chaque fin de boucle"),
 	("restore", "monde remis en état : 1 à chaque boucle · 2 aussi à la fin · 0 jamais"),
@@ -23,10 +25,12 @@ PLAYBACK_HELP: tuple[tuple[str, str], ...] = (
 	("tag", "remplace l'ancien (unique dans tout le monde)"),
 	("group", "synchronise avec le groupe"),
 	("group_radius", "distance de regroupement (50 blocs)"),
+	("walk_back", "ticks de retour au départ entre deux cycles du groupe (0 = immédiat)"),
 	("hit_players", "1 = ses coups touchent aussi les joueurs (mannequin, mob)"),
 	("pose", "pose forcée (mannequin)"),
 	("skin", "pseudo d'un joueur (mannequin)"),
 	("texture", "texture base64 si skin vide (mannequin)"),
+	("skin_model", "bras slim ou wide (mannequin)"),
 	("head chest legs feet", "armure (mannequin, mob)"),
 	("mainhand offhand", "mains (mannequin, mob)"),
 )
@@ -38,11 +42,12 @@ CHALLENGE_HELP: tuple[tuple[str, str], ...] = (
 	("group", "même nom = rec synchronisés"),
 	("sync", "1 = démarre au prochain cycle du groupe"),
 	("tp_back", "1 = retour au départ à la fin (défaut), 0 = reste sur place"),
+	("walk_back", "ticks de retour des doubles au départ (40, 0 = immédiat)"),
 )
 """ Page 4: challenge fields. """
 
 MANAGE_HELP: tuple[tuple[str, str, str], ...] = (
-	("kill", "supprime les entités d'un tag ou d'une séquence", '/function #{api}/kill {{with:{{tag:"x"}}}}'),
+	("kill", "supprime les entités d'un tag, d'une séquence ou à moins de radius blocs", '/function #{api}/kill {{with:{{tag:"x"}}}}'),
 	("kill_all", "supprime toutes les entités", "/function #{api}/kill_all"),
 	("group_restart", "relance la scène d'un groupe", '/function #{api}/group_restart {{with:{{group:"scene1"}}}}'),
 	("forget", "efface une séquence du monde", '/function #{api}/forget {{with:{{name:"walk"}}}}'),
@@ -107,6 +112,8 @@ def main() -> None:
 			field("name", "nom de la séquence (lettres, chiffres, _)"),
 			field("every", "4 = fluide, 2 = précis"),
 			field("group", "démarre au prochain cycle du groupe"),
+			field("walk_back", "ticks du retour ajouté par STOP + retour (40, 0 = aucun)"),
+			line(("Départ après ", "gray"), ("3 2 1", "gold"), (", sauf en attente d'un groupe", "gray")),
 			line(("Enregistré aussi : ", "gray"), ("coups, boutons, leviers, portes, blocs posés et cassés", "aqua")),
 			line(("Arrêt : ", "gray"), ("clic droit avec la barrière", "red")),
 		], [copy_button("Copier l'exemple", start_example)]),

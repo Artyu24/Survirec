@@ -48,7 +48,7 @@ STRIPPED_COMPONENTS: tuple[str, ...] = (
 )
 """ Item components dropped from the recorded equipment: invisible on the entity, and they would break the exported command (quotes, size). """
 
-CHALLENGE_FIELDS: tuple[str, ...] = ("id", "time", "group", "sync", "tp_back", "player_id", "group_id")
+CHALLENGE_FIELDS: tuple[str, ...] = ("id", "time", "group", "sync", "tp_back", "walk_back", "player_id", "group_id")
 """ Challenge settings kept with a recording, in <ns>:rec p.p<pid>.c. """
 
 STATISTICS: tuple[str, ...] = ("sneak_time", "swim_distance", "glide_distance")
@@ -86,6 +86,7 @@ execute if entity @s[tag={ns}.recording] run function {api}/signals/on_record_st
 execute if entity @s[tag={ns}.recording] run tag @s add {ns}.was_recording
 tag @s remove {ns}.recording
 tag @s remove {ns}.armed
+scoreboard players set @s {ns}.countdown_ticks 0
 scoreboard players set @s {ns}.is_challenge 0
 function {functions}/record/cleanup
 execute if entity @s[tag={ns}.was_recording] run function {functions}/record/restore_world
@@ -109,20 +110,31 @@ execute if score @s {ns}.chunk_keyframes matches 300.. run function {functions}/
 execute store result score @s {ns}.waited_group run data get storage {storage.call} options.group_id
 scoreboard players operation #waited_group {ns}.data = @s {ns}.waited_group
 {check_group_alive(ns)}
-execute if score #group_alive {ns}.data matches 0 run return run function {functions}/record/begin
+execute if score #group_alive {ns}.data matches 0 run return run function {functions}/record/count_down
+function {functions}/record/save_armed_state
+scoreboard players set @s {ns}.countdown_ticks 0
+tag @s add {ns}.armed
+{info(ARMED)}
+""")
+
+	write_versioned_function("record/count_down", f"""
+function {functions}/record/save_armed_state
+function {functions}/countdown/start
+""")
+
+	write_versioned_function("record/save_armed_state", f"""
+# the settings of {recording} meta wait in <ns>:in_progress until the recording starts
 execute unless score @s {ns}.player_id matches 1.. run function {functions}/player/new_id
 function {functions}/record/store_player_id
 function {functions}/record/save_armed_info with storage {storage.recorder}
 scoreboard players set @s {ns}.armed_kind 1
-tag @s add {ns}.armed
-{info(ARMED)}
 """)
 
 	write_versioned_function("record/arm_with_nearest_group", f"""
 # no group of that name near the player: the recording starts at once
 scoreboard players set #found_group {ns}.data 0
 $execute at @s as @e[tag={ns}.instance,tag={ns}.group.$(group),distance=..$(group_radius),sort=nearest,limit=1] run scoreboard players operation #found_group {ns}.data = @s {ns}.group_id
-execute if score #found_group {ns}.data matches ..0 run return run function {functions}/record/begin
+execute if score #found_group {ns}.data matches ..0 run return run function {functions}/record/count_down
 execute store result storage {storage.call} options.group_id int 1 run scoreboard players get #found_group {ns}.data
 function {functions}/record/arm
 """)
@@ -189,6 +201,7 @@ function {functions}/record/kill_markers
 
 	write_versioned_function("record/on_stop_item_click", f"""
 scoreboard players set @s {ns}.item_uses 0
+execute if score #is_sneaking {ns}.data matches 1 run function {functions}/record/drop_crouched_keyframe with storage {storage.recorder}
 execute if score #is_sneaking {ns}.data matches 1 run return run function {functions}/record/stop_with_walk_back
 function {functions}/record/finish
 """)
@@ -221,8 +234,27 @@ scoreboard players operation #remaining_{name} {ns}.data -= @s {ns}.recorded_{na
 	write_versioned_function("record/prepare_walk_back", f"""
 function {functions}/record/store_player_id
 scoreboard players set #flags {ns}.data 0
-{remaining}scoreboard players set #walk_back_steps {ns}.data 10
-function {functions}/record/walk_back_step
+{remaining}scoreboard players operation #walk_back_steps {ns}.data = @s {ns}.walk_back_ticks
+scoreboard players operation #walk_back_steps {ns}.data /= @s {ns}.keyframe_step
+execute if score @s {ns}.walk_back_ticks matches 1.. if score #walk_back_steps {ns}.data matches ..0 run scoreboard players set #walk_back_steps {ns}.data 1
+execute if score #walk_back_steps {ns}.data matches 1.. run function {functions}/record/walk_back_step
+""")
+
+	dropped: str = ""
+	for index, name in enumerate(DIMENSIONS):
+		dropped += f"""$execute store result score #dropped_{name} {ns}.data run data get storage {ns}:in_progress players.p$(player_id).d[-1][{index}]
+scoreboard players operation @s {ns}.recorded_{name} -= #dropped_{name} {ns}.data
+"""
+	write_versioned_function("record/drop_crouched_keyframe", f"""
+# last keyframes with the sneak flag (odd flags), back to the last standing position
+$execute unless data storage {ns}:in_progress players.p$(player_id).d[-1] run return 0
+$execute store result score #dropped_flags {ns}.data run data get storage {ns}:in_progress players.p$(player_id).d[-1][{KEYFRAME_ROW.index("#flags")}]
+scoreboard players operation #dropped_flags {ns}.data %= #2 {ns}.data
+execute unless score #dropped_flags {ns}.data matches 1 run return 0
+{dropped}$data remove storage {ns}:in_progress players.p$(player_id).d[-1]
+scoreboard players remove @s {ns}.recorded_keyframes 1
+scoreboard players remove @s {ns}.chunk_keyframes 1
+function {functions}/record/drop_crouched_keyframe with storage {storage.recorder}
 """)
 
 	write_versioned_function("record/store_player_id", f"execute store result storage {storage.recorder} player_id int 1 run scoreboard players get @s {ns}.player_id")
@@ -427,6 +459,8 @@ function {functions}/record/store_player_id
 tag @s add {ns}.recording
 scoreboard players set @s {ns}.is_challenge 0
 execute store result score @s {ns}.keyframe_step run data get storage {recording} meta.keyframe_step
+scoreboard players set @s {ns}.walk_back_ticks 40
+execute if data storage {recording} meta.walk_back store result score @s {ns}.walk_back_ticks run data get storage {recording} meta.walk_back
 scoreboard players set @s {ns}.chunk_keyframes 0
 scoreboard players set @s {ns}.recorded_keyframes 0
 scoreboard players set @s {ns}.ticks_since_keyframe 0

@@ -40,10 +40,10 @@ def main() -> None:
 	call: str = Storages(ns).call
 	tags: str = f'Tags:["{ns}.instance","{ns}.entity","{ns}.new","smithed.entity","smithed.strict"]'
 
-	def setting(objective: str, key: str, default: int) -> str:
-		""" Objective from the setting <key>, `default` when it is missing. """
+	def setting(objective: str, key: str, default: int, scale: int = 1) -> str:
+		""" Objective from the setting <key> times `scale`, `default` when it is missing. """
 		return f"""scoreboard players set @s {ns}.{objective} {default}
-execute if data storage {call} spawn.{key} store result score @s {ns}.{objective} run data get storage {call} spawn.{key}
+execute if data storage {call} spawn.{key} store result score @s {ns}.{objective} run data get storage {call} spawn.{key} {scale}
 """
 
 	write_versioned_function("spawn/store_command_block_position", f"""
@@ -111,7 +111,7 @@ execute store result score @s {ns}.speed run data get storage {call} spawn.speed
 {keyframe_start}scoreboard players set @s {ns}.is_still 0
 scoreboard players set @s {ns}.is_still_placed 0
 scoreboard players set @s {ns}.is_near 1
-{setting("own_range", "range", 0)}execute if score @s {ns}.own_range matches 1.. run tag @s add {ns}.has_own_range
+{setting("own_range", "range", 0)}{setting("walk_back_ticks", "walk_back", 40)}{setting("yaw_offset", "yaw_offset", 0, scale=100)}execute if score @s {ns}.own_range matches 1.. run tag @s add {ns}.has_own_range
 scoreboard players set @s {ns}.keyframe_index 0
 scoreboard players set @s {ns}.equipment_index 0
 scoreboard players set @s {ns}.next_equipment_keyframe 0
@@ -128,10 +128,8 @@ execute if score @s {ns}.group_id matches 1.. run function {functions}/group/joi
 
 	write_versioned_function("spawn/init_appearance", f"""
 function {functions}/spawn/override_equipment
-execute if entity @s[type=minecraft:mannequin] if data storage {call} profile run data modify entity @s profile set from storage {call} profile
+execute if entity @s[type=minecraft:mannequin] run function {functions}/spawn/set_profile
 data remove storage {call} profile
-execute if entity @s[type=minecraft:mannequin] unless data storage {call} spawn{{skin:""}} run function {functions}/spawn/set_skin with storage {call} spawn
-execute if entity @s[type=minecraft:mannequin] if data storage {call} spawn{{skin:""}} unless data storage {call} spawn{{texture:""}} run function {functions}/spawn/set_texture with storage {call} spawn
 execute unless data storage {call} spawn{{pose:""}} run function {functions}/spawn/force_pose with storage {call} spawn
 execute if entity @s[type=#{ns}:displays] run function {functions}/spawn/init_display
 # the nbt field comes last so it wins, but never over the tags that make the entity a playback entity
@@ -139,7 +137,17 @@ data remove storage {call} spawn.nbt.Tags
 scoreboard players set #nbt_key_count {ns}.data 0
 execute store result score #nbt_key_count {ns}.data run data get storage {call} spawn.nbt
 execute if score #nbt_key_count {ns}.data matches 1.. run function {functions}/spawn/merge_nbt with storage {call} spawn
+execute if entity @s[type=minecraft:item_display] unless data storage {call} spawn{{loot:""}} if data storage {call} spawn.loot run function {functions}/spawn/set_loot with storage {call} spawn
 """)
+
+	write_versioned_function("spawn/set_profile", f"""
+# {call} profile: the player of a challenge double, replaced by the skin or texture field
+execute unless data storage {call} spawn{{skin:""}} run function {functions}/spawn/set_skin with storage {call} spawn
+execute if data storage {call} spawn{{skin:""}} unless data storage {call} spawn{{texture:""}} run function {functions}/spawn/set_texture with storage {call} spawn
+execute unless data storage {call} spawn{{skin_model:""}} if data storage {call} spawn.skin_model run data modify storage {call} profile.model set from storage {call} spawn.skin_model
+execute if data storage {call} profile run data modify entity @s profile set from storage {call} profile
+""")
+	write_versioned_function("spawn/set_loot", "$loot replace entity @s contents loot $(loot)")
 
 	write_versioned_function("spawn/init_display", f"""
 # the client does not smooth a display: it glides over the ticks until its next move. A block display is drawn from its corner
@@ -194,8 +202,8 @@ scoreboard players set @s {ns}.is_pose_fixed 1
 """)
 
 	write_versioned_function("spawn/set_size", "$attribute @s minecraft:scale base set $(size)")
-	write_versioned_function("spawn/set_skin", '$data modify entity @s profile set value "$(skin)"')
-	write_versioned_function("spawn/set_texture", '$data modify entity @s profile set value {properties:[{name:"textures",value:"$(texture)"}]}')
+	write_versioned_function("spawn/set_skin", f'$data modify storage {call} profile set value {{name:"$(skin)"}}')
+	write_versioned_function("spawn/set_texture", f'$data modify storage {call} profile set value {{properties:[{{name:"textures",value:"$(texture)"}}]}}')
 	write_versioned_function("spawn/set_slot", "$item replace entity @s $(slot) with $(item)")
 
 	mannequins: str = ""

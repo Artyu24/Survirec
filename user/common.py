@@ -13,9 +13,9 @@ TELEPORT_SCALES: dict[str, str] = {"x": "0.001", "y": "0.001", "z": "0.001", "ya
 """ Dimension -> scale back to blocks or degrees, for the macro arguments of playback/teleport. """
 
 PLAYBACK_FIELDS: dict[str, str] = {
-	"name": '""', "pos": '"~ ~ ~"', "entity": '"minecraft:mannequin"', "nbt": "{}", "range": "0", "size": "1", "loop": "1",
-	"redstone": "0", "restore": "1", "hit_players": "0", "speed": "100", "delay": "0", "tag": '""', "group": '""', "group_radius": "50",
-	"pose": '""', "skin": '""', "texture": '""', "head": '""', "chest": '""', "legs": '""', "feet": '""', "mainhand": '""', "offhand": '""',
+	"name": '""', "pos": '"~ ~ ~"', "entity": '"minecraft:mannequin"', "nbt": "{}", "loot": '""', "range": "0", "size": "1", "yaw_offset": "0", "loop": "1",
+	"redstone": "0", "restore": "1", "hit_players": "0", "speed": "100", "delay": "0", "tag": '""', "group": '""', "group_radius": "50", "walk_back": "40",
+	"pose": '""', "skin": '""', "texture": '""', "skin_model": '""', "head": '""', "chest": '""', "legs": '""', "feet": '""', "mainhand": '""', "offhand": '""',
 }
 """ Public fields of #survirec:v1/play and their defaults (SNBT), in the order of the copied playback command. """
 
@@ -25,7 +25,7 @@ EQUIPMENT_FIELDS: dict[str, str] = {
 """ Equipment playback field -> slot of the entity. """
 
 SHARED_PLAYBACK_FIELDS: tuple[str, ...] = (
-	"name", "pos", "entity", "nbt", "range", "size", "loop", "redstone", "restore", "speed", "delay", "tag", "group", "group_radius",
+	"name", "pos", "entity", "nbt", "range", "size", "loop", "redstone", "restore", "speed", "delay", "tag", "group", "group_radius", "walk_back",
 )
 """ Playback fields that work whatever the entity. """
 
@@ -56,11 +56,11 @@ class PlaybackProfile:
 
 
 PLAYBACK_PROFILES: tuple[PlaybackProfile, ...] = (
-	PlaybackProfile("Mannequin", '"minecraft:mannequin"', "{}", own_fields=("hit_players", "pose", "skin", "texture", *EQUIPMENT_FIELDS)),
+	PlaybackProfile("Mannequin", '"minecraft:mannequin"', "{}", own_fields=("hit_players", "pose", "skin", "texture", "skin_model", *EQUIPMENT_FIELDS)),
 	PlaybackProfile("Mob", '"minecraft:zombie"', "{}", own_fields=("hit_players", *EQUIPMENT_FIELDS)),
-	PlaybackProfile("Objet", '"minecraft:item_display"', '{item:{id:"minecraft:diamond_sword"}}', hint="item_display"),
-	PlaybackProfile("Bloc", '"minecraft:block_display"', '{block_state:{Name:"minecraft:stone"}}', hint="block_display"),
-	PlaybackProfile("Texte", '"minecraft:text_display"', '{text:"Bonjour",billboard:"center"}', hint="text_display"),
+	PlaybackProfile("Objet", '"minecraft:item_display"', '{item:{id:"minecraft:diamond_sword"}}', hint="item_display", own_fields=("loot", "yaw_offset")),
+	PlaybackProfile("Bloc", '"minecraft:block_display"', '{block_state:{Name:"minecraft:stone"}}', hint="block_display", own_fields=("yaw_offset",)),
+	PlaybackProfile("Texte", '"minecraft:text_display"', '{text:"Bonjour",billboard:"center"}', hint="text_display", own_fields=("yaw_offset",)),
 )
 """ Playback command copies offered at the end of an export, one per kind of entity. """
 
@@ -137,11 +137,13 @@ def store_position(path: str) -> str:
 	return content.rstrip("\n")
 
 
-def kill_tagged(ns: str, functions: str, tag: str) -> str:
-	""" Remove the playback entities with `tag` (macro arguments allowed), putting their world back unless restore:0. """
+def kill_tagged(ns: str, functions: str, tag: str, filters: str = "") -> str:
+	""" Remove the playback entities with `tag` (macro arguments allowed), putting their world back unless restore:0.
+	`filters`: more selector arguments, ex: ",distance=..$(radius)".
+	"""
 	return f"""
 scoreboard players set #restore_on_kill {ns}.data 1
-$execute as @e[tag={tag}] run function {functions}/playback/delete
+$execute as @e[tag={tag}{filters}] run function {functions}/playback/delete
 scoreboard players set #restore_on_kill {ns}.data 0
 """
 

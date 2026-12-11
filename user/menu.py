@@ -49,7 +49,7 @@ execute store result storage {storage.call} options.time int 1 run scoreboard pl
 function {functions}/menu/show_challenge_command with storage {storage.call} options
 """)
 
-	command: str = f'execute as @p run function #{api}/challenge {{with:{{id:"$(id)",time:$(time),group:"$(group)",sync:$(sync),tp_back:$(tp_back)}}}}'
+	command: str = f'execute as @p run function #{api}/challenge {{with:{{id:"$(id)",time:$(time),group:"$(group)",sync:$(sync),tp_back:$(tp_back),walk_back:$(walk_back)}}}}'
 	write_versioned_function("menu/show_challenge_command", f"""
 {SEPARATOR}
 ${say(text("Épreuve ", "green"), text("$(id)", "gold"), text(" · $(time) s · groupe ", "green"), text("$(group)", "gold"))}

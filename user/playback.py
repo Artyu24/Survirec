@@ -306,11 +306,12 @@ scoreboard players operation @s {ns}.delta_{name} -= @s {ns}.keyframe_{name}
 		if name == "yaw":
 			walk_back += wrap_yaw(f"@s {ns}.delta_yaw") + "\n"
 	write_versioned_function("group/walk_back", f"""
-# 2 seconds back to the start point, then the group starts again together
+# back to the start point in walk_back ticks, then the group starts again together
 scoreboard players set @s {ns}.restart_pending 0
+execute if score @s {ns}.walk_back_ticks matches ..0 if score @s {ns}.keyframe_count matches 1.. run return run function {functions}/playback/finish_walk_back
 execute if score @s {ns}.restore_mode matches 1.. run function {functions}/vault/restore
 execute unless score @s {ns}.keyframe_count matches 1.. run return 0
-{walk_back}scoreboard players set @s {ns}.keyframe_divisor 40
+{walk_back}scoreboard players operation @s {ns}.keyframe_divisor = @s {ns}.walk_back_ticks
 scoreboard players set @s {ns}.keyframe_progress 0
 scoreboard players set @s {ns}.is_still 0
 scoreboard players set @s {ns}.is_still_placed 0
@@ -377,6 +378,8 @@ scoreboard players operation #interpolated {ns}.data *= @s {ns}.keyframe_progres
 scoreboard players operation #interpolated {ns}.data /= @s {ns}.keyframe_divisor
 scoreboard players operation #interpolated {ns}.data += @s {ns}.keyframe_{name}
 """
+		if name == "yaw":
+			interpolation += f"scoreboard players operation #interpolated {ns}.data += @s {ns}.yaw_offset\n"
 		if name == "pitch":
 			interpolation += f"""execute if score #interpolated {ns}.data matches 9001.. run scoreboard players set #interpolated {ns}.data 9000
 execute if score #interpolated {ns}.data matches ..-9001 run scoreboard players set #interpolated {ns}.data -9000
