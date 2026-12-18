@@ -14,7 +14,7 @@ TELEPORT_SCALES: dict[str, str] = {"x": "0.001", "y": "0.001", "z": "0.001", "ya
 
 PLAYBACK_FIELDS: dict[str, str] = {
 	"name": '""', "pos": '"~ ~ ~"', "entity": '"minecraft:mannequin"', "nbt": "{}", "loot": '""', "range": "0", "size": "1", "yaw_offset": "0", "loop": "1",
-	"redstone": "0", "restore": "1", "hit_players": "0", "speed": "100", "delay": "0", "tag": '""', "group": '""', "group_radius": "50", "walk_back": "40",
+	"redstone": "0", "restore": "1", "hit_players": "0", "speed": "100", "wait": "0", "start_at": "0", "tag": '""', "group": '""', "group_radius": "50", "walk_back": "40",
 	"pose": '""', "skin": '""', "texture": '""', "skin_model": '""', "head": '""', "chest": '""', "legs": '""', "feet": '""', "mainhand": '""', "offhand": '""',
 }
 """ Public fields of #survirec:v1/play and their defaults (SNBT), in the order of the copied playback command. """
@@ -25,7 +25,7 @@ EQUIPMENT_FIELDS: dict[str, str] = {
 """ Equipment playback field -> slot of the entity. """
 
 SHARED_PLAYBACK_FIELDS: tuple[str, ...] = (
-	"name", "pos", "entity", "nbt", "range", "size", "loop", "redstone", "restore", "speed", "delay", "tag", "group", "group_radius", "walk_back",
+	"name", "pos", "entity", "nbt", "range", "size", "loop", "redstone", "restore", "speed", "wait", "start_at", "tag", "group", "group_radius", "walk_back",
 )
 """ Playback fields that work whatever the entity. """
 
@@ -113,6 +113,16 @@ class Storages:
 		return f"{self.ns}:challenge_call"
 
 	@property
+	def sorting(self) -> str:
+		""" Entry being inserted in a list of <ns>:library, and its sort key. """
+		return f"{self.ns}:sorting"
+
+	@property
+	def listing(self) -> str:
+		""" Recordings list shown to a player: folder, page, entries, path of the folder. """
+		return f"{self.ns}:listing"
+
+	@property
 	def import_parts(self) -> str:
 		""" Lists collecting the parts of a long sequence, one command block after the other. """
 		return f"{self.ns}:import"
@@ -138,13 +148,15 @@ def store_position(path: str) -> str:
 
 
 def kill_tagged(ns: str, functions: str, tag: str, filters: str = "") -> str:
-	""" Remove the playback entities with `tag` (macro arguments allowed), putting their world back unless restore:0.
+	""" Remove the playback entities with `tag` (macro arguments allowed), putting their world back unless restore:0, and the ones still waiting to appear.
 	`filters`: more selector arguments, ex: ",distance=..$(radius)".
 	"""
+	waiting: str = f"tag={ns}.pending_spawn" if tag == f"{ns}.instance" else f"tag={ns}.pending_spawn,tag={tag}"
 	return f"""
 scoreboard players set #restore_on_kill {ns}.data 1
-$execute as @e[tag={tag}{filters}] run function {functions}/playback/delete
+$execute as @e[tag={tag},tag=!{ns}.pending_spawn{filters}] run function {functions}/playback/delete
 scoreboard players set #restore_on_kill {ns}.data 0
+$execute as @e[type=minecraft:marker,{waiting}{filters}] run function {functions}/spawn/cancel_pending
 """
 
 

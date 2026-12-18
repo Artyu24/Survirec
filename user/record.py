@@ -665,14 +665,17 @@ data modify storage {recording} keyframes append from storage {recording} chunks
 {build_sequence(ns)}
 data remove storage {recording} keyframes
 function {functions}/record/save_named with storage {recording} meta
-execute store result storage {ns}:library names[-1].player_id int 1 run scoreboard players get @s {ns}.player_id
+data modify storage {storage.sorting} entry set value {{folder:0,author:""}}
+data modify storage {storage.sorting} entry.name set from storage {recording} meta.name
+execute store result storage {storage.sorting} entry.player_id int 1 run scoreboard players get @s {ns}.player_id
+execute at @s run function {functions}/library/read_author
+function {functions}/library/insert_recording
 """)
 
 	write_versioned_function("record/save_named", f"""
 $data modify storage {ns}:library recordings.$(name) set from storage {recording} saved
 $data modify storage {ns}:data seqs.$(name) set from storage {recording} sequence
 $data remove storage {ns}:library names[{{name:"$(name)"}}]
-$data modify storage {ns}:library names append value {{name:"$(name)",player_id:0}}
 """)
 
 	look_cube: str = ""

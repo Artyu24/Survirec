@@ -1,8 +1,8 @@
-""" Menu item, records list and copy buttons. """
+""" Menu item and copy buttons. """
 # Imports
 from stewbeet import Mem, write_versioned_function
 
-from .common import SEPARATOR, Storages, copy, info, run, say, text
+from .common import SEPARATOR, Storages, copy, info, say, text
 
 # Constants
 MENU_HEAD_TEXTURE: str = (
@@ -27,7 +27,7 @@ COMMANDS: tuple[tuple[str, str], ...] = (
 	("Épreuve (command block)", 'execute as @p run function #{api}/challenge {{with:{{id:"epreuve1",time:30,group:"salle1"}}}}'),
 	("Donner le menu (command block)", "execute as @p run function #{api}/menu_item"),
 	("Ouvrir le menu", "/function #{api}/menu"),
-	("Mes enregistrements", "/function #{api}/records"),
+	("Enregistrements", "/function #{api}/records"),
 	("Tout supprimer", "/function #{api}/kill_all"),
 )
 """ Useful commands shown by #survirec:v1/commands (format with api). """
@@ -77,37 +77,6 @@ function {functions}/menu/give_head_item with storage {ns}:config menu
 	write_versioned_function("menu/open", f"""
 scoreboard players set @s {ns}.item_uses 0
 dialog show @s {ns}:menu
-""")
-
-	write_versioned_function("menu/list_records", f"""
-tellraw @s {text("══ Enregistrements ══", "gold")}
-scoreboard players operation #player_id {ns}.data = @s {ns}.player_id
-scoreboard players set #record_count {ns}.data 0
-data modify storage {storage.recording} names_left set value []
-data modify storage {storage.recording} names_left set from storage {ns}:library names
-execute if data storage {storage.recording} names_left[0] run function {functions}/menu/list_next_record
-execute if score #record_count {ns}.data matches 0 run tellraw @s {text("   Aucun enregistrement pour l'instant.", "gray")}
-""")
-
-	def record_button(label: str, entry: str, color: str, hover: str, action: str = "run_command") -> str:
-		return run(label, f'/function #{api}/{entry} {{with:{{name:"$(name)"}}}}', color, hover, extra="bold:true", action=action)
-	write_versioned_function("menu/show_record", f"""
-scoreboard players add #record_count {ns}.data 1
-$tellraw @s [{",".join((
-	text("   • ", "gray"), text("$(name)", "aqua", "bold:true"), text("   "),
-	record_button("[Jouer ici]", "play", "green", "Fait apparaître un mannequin à ta position"), text("  "),
-	record_button("[📋 Copier]", "export", "yellow", "Réaffiche les boutons de copie pour un command block"), text("  "),
-	record_button("[🗑]", "forget", "red", "Supprimer (appuie sur Entrée pour confirmer)", action="suggest_command"),
-))}]
-""")
-
-	write_versioned_function("menu/list_next_record", f"""
-# only the recordings of this player
-scoreboard players set #entry_player {ns}.data -1
-execute store result score #entry_player {ns}.data run data get storage {storage.recording} names_left[0].player_id
-execute if score #entry_player {ns}.data = #player_id {ns}.data run function {functions}/menu/show_record with storage {storage.recording} names_left[0]
-data remove storage {storage.recording} names_left[0]
-execute if data storage {storage.recording} names_left[0] run function {functions}/menu/list_next_record
 """)
 
 	write_versioned_function("menu/set_head_texture", f"""

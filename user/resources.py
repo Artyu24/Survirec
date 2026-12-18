@@ -1,6 +1,6 @@
 """ Everything that is not a function: the hidden dimension, block and item tags, advancements. """
 # Imports
-from beet import Advancement, BlockTag, EntityTypeTag, ItemTag
+from beet import Advancement, BlockTag, EntityTypeTag, ItemTag, LootTable
 from beet.contrib.worldgen import Dimension
 from stewbeet import Mem, set_json_encoder, write_versioned_function
 from stouputils.typing import JsonDict
@@ -82,6 +82,10 @@ def main() -> None:
 	data[ns].block_tags["ray_pass"] = set_json_encoder(BlockTag({"values": [*RAY_PASS, {"id": "minecraft:light", "required": False}]}))
 
 	# Playback entities moved and sized their own way
+	# The author of a recording: a head filled with the profile of the player running /loot
+	data[ns].loot_tables["player_head"] = set_json_encoder(LootTable({"pools": [{"rolls": 1, "entries": [{
+		"type": "minecraft:item", "name": "minecraft:player_head", "functions": [{"function": "minecraft:fill_player_head", "entity": "this"}],
+	}]}]}))
 	data[ns].entity_type_tags["displays"] = set_json_encoder(EntityTypeTag({"values": ["minecraft:item_display", "minecraft:block_display", "minecraft:text_display"]}))
 
 	# Damage of the hits played back, read from the held item

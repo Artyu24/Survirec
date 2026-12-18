@@ -10,6 +10,9 @@ from .common import NOT_RECORDING, Storages, info, kill_tagged, say, text
 NAME_CHARACTERS: str = string.ascii_lowercase + string.ascii_uppercase + string.digits + "_"
 """ Characters allowed in a name (name, id, group, tag), checked one by one. """
 
+SORT_ORDER: str = string.digits + string.ascii_lowercase + "_"
+""" Alphabetical order of the recordings and folders: an uppercase letter ranks as its lowercase. """
+
 IMPORT_LISTS: dict[str, str] = {"keyframes": "d", "equipment": "e", "swings": "s", "actions": "a"}
 """ Lists of <ns>:import collecting the parts of a long sequence -> key of a part (and of the sequence). """
 
@@ -36,7 +39,9 @@ execute as @a[tag={ns}.armed] run function {functions}/record/abort
 
 	write_versioned_function("spawn/from_options", f"""
 data modify storage {call} spawn set from storage {call} options
-$execute positioned $(pos) run function {functions}/spawn/summon
+execute store result score #wait_ticks {ns}.data run data get storage {call} options.wait
+$execute if score #wait_ticks {ns}.data matches ..0 positioned $(pos) run return run function {functions}/spawn/summon
+$execute positioned $(pos) summon minecraft:marker run function {functions}/spawn/store_pending
 """)
 
 	write_versioned_function("name/report_invalid", say(
@@ -135,6 +140,7 @@ function {functions}/kill/all_in_radius with storage {call} options
 	write_versioned_function("kill/all", f"""
 scoreboard players set #restore_on_kill {ns}.data 1
 execute as @e[tag={ns}.entity] run function {functions}/playback/delete
+execute as @e[type=minecraft:marker,tag={ns}.pending_spawn] run function {functions}/spawn/cancel_pending
 scoreboard players set #restore_on_kill {ns}.data 0
 execute if data storage {ns}:config are_blocks_ready in {ns}:vault if loaded 0 0 0 run function {functions}/vault/wipe
 """)
@@ -175,6 +181,11 @@ data remove storage {ns}:in_progress players
 execute unless entity @s[type=minecraft:player] run return fail
 execute if entity @s[tag={ns}.recording] run return run {say(text("Tu es déjà en train d'enregistrer (", "red"), text(f"{api}/stop", "gold"), text(").", "red"))}
 execute if entity @s[tag={ns}.armed] run return run {say(text("Ton enregistrement est déjà armé (", "red"), text(f"{api}/abort", "gold"), text(" pour l'annuler).", "red"))}
+$execute if data storage {ns}:library recordings.$(name) run return run function {functions}/library/report_taken_name with storage {call} options
+scoreboard players set #is_name_in_use {ns}.data 0
+execute as @a[tag={ns}.recording] run function {functions}/library/check_name_in_use
+execute as @a[tag={ns}.armed] run function {functions}/library/check_name_in_use
+execute if score #is_name_in_use {ns}.data matches 1 run return run function {functions}/library/report_name_in_use with storage {call} options
 $scoreboard players set #keyframe_step {ns}.data $(every)
 execute unless score #keyframe_step {ns}.data matches 1..100 run return run {info("every doit être entre 1 et 100.", "red")}
 $data modify storage {storage.recording} meta set value {{name:"$(name)",keyframe_step:$(every),group:"$(group)",group_radius:$(group_radius),walk_back:$(walk_back)}}
@@ -208,19 +219,27 @@ function {functions}/name/check_next_character
 
 	character_tests: str = ""
 	for character in NAME_CHARACTERS:
-		character_tests += f'execute if data storage {storage.name_check} {{character:"{character}"}} run scoreboard players set #is_allowed_character {ns}.data 1\n'
+		rank: int = SORT_ORDER.index(character.lower()) + 1
+		character_tests += f'execute if data storage {storage.name_check} {{character:"{character}"}} run scoreboard players set #character_rank {ns}.data {rank}\n'
 	write_versioned_function("name/check_character", f"""
+# #character_rank: place of the character in the alphabetical order, 0 when it is not allowed
 data remove storage {storage.name_check} character
 $data modify storage {storage.name_check} character set string storage {storage.name_check} text $(start) $(end)
-scoreboard players set #is_allowed_character {ns}.data 0
-{character_tests}execute if score #is_allowed_character {ns}.data matches 0 run scoreboard players set #is_valid_name {ns}.data 0
+scoreboard players set #character_rank {ns}.data 0
+{character_tests}execute if score #character_rank {ns}.data matches 0 run scoreboard players set #is_valid_name {ns}.data 0
+""")
+
+	write_versioned_function("name/read_character", f"""
+# the character at #character_index -> #character_rank
+execute store result storage {storage.name_check} bounds.start int 1 run scoreboard players get #character_index {ns}.data
+scoreboard players operation #character_end {ns}.data = #character_index {ns}.data
+execute store result storage {storage.name_check} bounds.end int 1 run scoreboard players add #character_end {ns}.data 1
+function {functions}/name/check_character with storage {storage.name_check} bounds
 """)
 
 	write_versioned_function("name/check_next_character", f"""
-execute store result storage {storage.name_check} bounds.start int 1 run scoreboard players get #character_index {ns}.data
+function {functions}/name/read_character
 scoreboard players add #character_index {ns}.data 1
-execute store result storage {storage.name_check} bounds.end int 1 run scoreboard players get #character_index {ns}.data
-function {functions}/name/check_character with storage {storage.name_check} bounds
 execute if score #is_valid_name {ns}.data matches 1 if score #character_index {ns}.data < #name_length {ns}.data run function {functions}/name/check_next_character
 """)
 

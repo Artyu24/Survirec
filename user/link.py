@@ -2,7 +2,7 @@
 # Imports
 from beet import Context
 
-from . import api, block, challenge, core, dialogs, help_pages, load, menu, playback, record, resources, spawn, vault
+from . import api, block, challenge, core, dialogs, help_pages, library, load, menu, playback, record, resources, spawn, vault
 
 
 # Main function is run just before finalyzing the build process (zip, headers, lang, ...)
@@ -18,6 +18,7 @@ def beet_default(ctx: Context) -> None:
 	vault.main()
 	block.main()
 	menu.main()
+	library.main()
 	help_pages.main()
 
 	# Non-function resources

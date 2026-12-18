@@ -12,7 +12,7 @@ DUMMY_OBJECTIVES: tuple[str, ...] = (
 	*(f"start_{dimension}" for dimension in DIMENSIONS), *(f"keyframe_{dimension}" for dimension in DIMENSIONS), *(f"delta_{dimension}" for dimension in DIMENSIONS),
 	"pose_flags", "next_pose_flags", "is_pose_fixed", "turns_body", "is_still", "is_still_placed", "is_near", "own_range",
 	"equipment_index", "next_equipment_keyframe", "is_equipment_forced", "has_swings", "swing_index", "next_swing_tick",
-	"group_id", "group_loop", "group_start_tick", "restart_pending", "walk_back_ticks", "yaw_offset",
+	"group_id", "group_loop", "group_start_tick", "restart_pending", "walk_back_ticks", "yaw_offset", "appear_tick",
 	# Played back actions
 	"has_actions", "action_index", "next_action_tick", "restore_mode", "hit_players", "next_release_tick", "redstone", "pulse_end_tick",
 	*(f"start_block_{axis}" for axis in AXES), *(f"command_block_{axis}" for axis in AXES),
@@ -45,6 +45,8 @@ PERSISTENT_SCORES: dict[str, int] = {
 	"#next_block_slot": 0,
 	"#next_cube_slot": 0,
 	"#pulse_count": 0,
+	"#next_folder_id": 0,
+	"#pending_spawn_count": 0,
 	"#move_every": 2,
 }
 """ Scores of `<ns>.data` holding world state, kept on /reload. """
@@ -76,6 +78,12 @@ function {functions}/menu/set_head_texture
 execute store result score #instance_count {ns}.data if entity @e[tag={ns}.instance]
 # entities that appeared before walk_back existed keep their 2 seconds
 execute as @e[tag={ns}.instance] unless score @s {ns}.walk_back_ticks matches -2147483648.. run scoreboard players set @s {ns}.walk_back_ticks 40
+
+# Shared recordings list, in alphabetical order (worlds from before 1.5.0 are sorted over a few ticks)
+execute unless data storage {ns}:library names run data modify storage {ns}:library names set value []
+execute unless data storage {ns}:library folders run data modify storage {ns}:library folders set value []
+execute unless data storage {ns}:library has_sorted_lists unless data storage {ns}:library unsorted_names run function {functions}/library/start_sorting
+execute if data storage {ns}:library unsorted_names run function {functions}/library/sort_existing_batch
 
 # Hidden dimension holding the block copies
 execute in {ns}:vault run forceload add {VAULT_CHUNKS}
@@ -111,6 +119,7 @@ scoreboard players operation #tick_mod_5 {ns}.data %= #5 {ns}.data
 execute if score #tick_mod_5 {ns}.data matches 0 if entity @a[tag={ns}.recording,limit=1] as @e[type=minecraft:text_display,tag={ns}.start_marker] at @s run function {functions}/record/show_start_marker
 
 # Playback
+execute if score #pending_spawn_count {ns}.data matches 1.. as @e[type=minecraft:marker,tag={ns}.pending_spawn] if score #game_time {ns}.data >= @s {ns}.appear_tick at @s run function {functions}/spawn/from_pending
 execute if score #pulse_count {ns}.data matches 1.. as @e[type=minecraft:marker,tag={ns}.pulse_marker] if score #game_time {ns}.data >= @s {ns}.pulse_end_tick at @s run function {functions}/pulse/stop
 execute if score #instance_count {ns}.data matches 1.. as @e[tag={ns}.instance] run function {functions}/playback/tick
 execute if score #has_pending_group {ns}.data matches 1 run function {functions}/group/restart_pending

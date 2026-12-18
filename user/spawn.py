@@ -169,14 +169,38 @@ execute if score @s {ns}.{timed_list.has_entries} matches 1 run function {functi
 execute if score @s {ns}.{timed_list.has_entries} matches 1 run function {functions}/{timed_list.folder}/skip_past
 """
 	write_versioned_function("spawn/init_start", f"""
-# a delayed start moves into the sequence, past swings and actions included
-execute store result score @s {ns}.keyframe_progress run data get storage {call} spawn.delay 100
+# start_at moves into the sequence, past swings and actions included. delay is its name in command blocks older than 1.5.0
+execute store result score @s {ns}.keyframe_progress run data get storage {call} spawn.start_at 100
+execute if score @s {ns}.keyframe_progress matches 0 if data storage {call} spawn.delay store result score @s {ns}.keyframe_progress run data get storage {call} spawn.delay 100
 scoreboard players operation #sequence_length {ns}.data = @s {ns}.keyframe_count
 scoreboard players operation #sequence_length {ns}.data *= @s {ns}.keyframe_ticks
 execute if score #sequence_length {ns}.data matches 1.. run scoreboard players operation @s {ns}.keyframe_progress %= #sequence_length {ns}.data
 execute if score @s {ns}.play_state matches 1 if score @s {ns}.keyframe_progress >= @s {ns}.keyframe_ticks run function {functions}/playback/advance_keyframe
 {timed_lists}function {functions}/playback/move
 function #{ns}:v{version.split(".")[0]}/signals/on_spawn
+""")
+
+	write_versioned_function("spawn/store_pending", f"""
+data remove storage {call} spawn.data
+data modify entity @s data set from storage {call} spawn
+tag @s add {ns}.pending_spawn
+scoreboard players operation @s {ns}.appear_tick = #game_time {ns}.data
+scoreboard players operation @s {ns}.appear_tick += #wait_ticks {ns}.data
+function {functions}/spawn/tag_name with storage {call} spawn
+execute unless data storage {call} spawn{{tag:""}} run function {functions}/spawn/tag_user with storage {call} spawn
+scoreboard players add #pending_spawn_count {ns}.data 1
+""")
+	write_versioned_function("spawn/from_pending", f"""
+# the tag is removed first: the spawn kills the entities of its own tag, waiting ones included
+tag @s remove {ns}.pending_spawn
+scoreboard players remove #pending_spawn_count {ns}.data 1
+data modify storage {call} spawn set from entity @s data
+function {functions}/spawn/summon
+kill @s
+""")
+	write_versioned_function("spawn/cancel_pending", f"""
+scoreboard players remove #pending_spawn_count {ns}.data 1
+kill @s
 """)
 
 	write_versioned_function("spawn/tag_name", f"$tag @s add {ns}.sequence.$(name)")

@@ -111,7 +111,13 @@ execute if data storage {call} options.name run return run function {functions}/
 		"group_restart":	EntryPoint("group/restart_from_call", '{group:"",radius:50}'),
 		"forget":			EntryPoint("sequence/forget", '{name:""}', required=("name",)),
 		"export":			EntryPoint("record/export_saved", '{name:""}', required=("name",)),
-		"records":			EntryPoint("menu/list_records"),
+		"records":			EntryPoint("library/browse_root"),
+		"browse":			EntryPoint("library/browse", "{folder:0,page:1}"),
+		"folder_create":	EntryPoint("folder/create", '{name:"",parent:0}', required=("name",)),
+		"folder_rename":	EntryPoint("folder/rename", '{folder:0,name:""}', required=("name",)),
+		"folder_delete":	EntryPoint("folder/delete", "{folder:0}"),
+		"cut":				EntryPoint("library/cut", '{name:"",folder:0}', optional=("name",)),
+		"paste":			EntryPoint("library/paste", "{to:0}"),
 		"range":			EntryPoint("range/set_global", "{r:128}"),
 		"settings": f"""
 $data modify storage {call} arguments set value $(with)

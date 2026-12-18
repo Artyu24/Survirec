@@ -6,7 +6,7 @@ No mods, no resource pack: only commands.
 - 🎥 Records walking, sprinting, jumping, sneaking, swimming, elytra flight, equipment changes and arm swings.
 - 🧱 Records **actions** too: hitting entities, pressing buttons and levers, opening doors, trapdoors and fence gates, placing and breaking blocks. The world can be put back as it was at every loop.
 - 🔁 Replays the movement in a loop, interpolated between keyframes (one keyframe every `N` ticks, so sequences stay small).
-- 🧍 Mannequin by default, but any mob or display entity works. Per-playback skin, texture, size, speed, delay, pose and equipment overrides.
+- 🧍 Mannequin by default, but any mob or display entity works. Per-playback skin, texture, size, speed, wait before appearing, start offset, pose and equipment overrides.
 - 📋 The sequence is copied into **one command block command** (long ones are split in a command block chain): no file to move around.
 - 🏁 **Challenge mode**: a player (even in adventure) is recorded for `X` seconds, then a double with their skin replays the run in a loop. Several recordings can be synchronized in a group.
 - ⚡ Cheap playback: scores and one `tp` macro per entity and tick. Stationary entities are not teleported, and entities with no player nearby are paused.
@@ -53,7 +53,13 @@ Run `function #survirec:v1/help` (as a player) for the in-game help, one dialog 
 | `#survirec:v1/debug`        | none. Lists the animated entities                                                |
 | `#survirec:v1/menu`         | none. Opens the Survirec menu (run as a player)                                  |
 | `#survirec:v1/menu_item`    | none. Gives the menu item to the player who runs it                              |
-| `#survirec:v1/records`      | none. Lists your saved recordings in the chat                                    |
+| `#survirec:v1/records`      | none. Lists the saved recordings of everyone in the chat, from the root folder (see Recordings list) |
+| `#survirec:v1/browse`       | `folder` (`0` = root), `page` (`1`). Lists one folder                            |
+| `#survirec:v1/folder_create`| `name`, `parent` (`0` = root). Creates a folder                                  |
+| `#survirec:v1/folder_rename`| `folder`, `name`. Renames a folder                                               |
+| `#survirec:v1/folder_delete`| `folder`. Deletes a folder: what it holds goes up into its parent                |
+| `#survirec:v1/cut`          | `name` (a recording) or `folder` (a folder id). Run as a player: keeps it until they paste it |
+| `#survirec:v1/paste`        | `to` (folder id, `0` = root). Moves what the player cut into that folder         |
 | `#survirec:v1/commands`     | none. Shows the useful commands with copy buttons                                |
 | `#survirec:v1/export`       | `name`. Shows the copy buttons of a saved recording again                        |
 
@@ -74,10 +80,21 @@ Only the `#survirec:v1/...` function tags are public. Everything under `survirec
 execute as @p run function #survirec:v1/menu_item
 ```
 
-Gives the **Survirec** item. Right-click it to open a menu: start a recording, prepare a challenge command (any duration, copied for a command block), stop or cancel it, list your recordings (play one where you stand, copy its command again, delete it), get the useful commands to copy, open the in-game help or this README.
+Gives the **Survirec** item. Right-click it to open a menu: start a recording, prepare a challenge command (any duration, copied for a command block), stop or cancel it, list the recordings (see below), get the useful commands to copy, open the in-game help or this README.
 The menu is also in the pause screen, under the Smithed *Data Packs* list.
 
 Every finished recording is kept in the world under its name: `#survirec:v1/play {with:{name:"walk"}}` replays it without the copied data.
+
+### Recordings list
+
+`#survirec:v1/records` (menu button **Enregistrements**) lists the recordings of every player, like schematic folders:
+- Folders first, then recordings, each in alphabetical order (digits, then letters with no case difference, then `_`). It is a plain alphabetical order: `r10` comes before `r2`, name them `r01`, `r02`... to keep them in order.
+- 10 lines per page. Each recording shows its author and the buttons play here, copy, cut, delete. Each folder shows how many things it holds and the buttons cut, rename, delete.
+- **[+ Dossier]** creates a folder where you are, **[⬆ Retour]** goes up one folder. To move a recording or a folder: **[✂]**, open the folder you want, then **[📥 Coller ici]**. Folders can hold folders.
+- Deleting a folder moves what it holds into its parent, nothing is deleted.
+- A name is unique in the world: `start` refuses a name already saved or being recorded by another player. Delete the old recording first to record it again.
+
+Recordings made before 1.5.0 are sorted into the root folder the first time the world loads 1.5.0, with no author.
 
 The item is a camera head ([minecraft-heads.com](https://minecraft-heads.com), Custom Head ID 120246). To use another head, paste its base64 `textures` value in `MENU_HEAD_TEXTURE` (`user/menu.py`) and rebuild (empty = spyglass look).
 
@@ -104,7 +121,8 @@ Its last command block has one copy button per kind of entity, holding only the 
 | `restore`                              | World restoring: `1` at every new loop (default), `2` also when the entity ends (`loop` 0 or 2), `0` never. `kill` restores too unless `0` |
 | `hit_players`                          | `1`: the entity's hits also damage players (default `0`). Mannequin and mobs |
 | `speed`                                | Percent. `100` normal                                                   |
-| `delay`                                | Start delay in ticks, to desynchronize several entities                 |
+| `wait`                                 | Ticks before the entity appears, then it plays from the start. Lets one sequence leave several command blocks one after the other. Default `0` |
+| `start_at`                             | Ticks into the sequence where the entity starts, so several entities on the same path are spread along it. Wraps past the end of the sequence. Default `0`. Named `delay` before 1.5.0, which still works |
 | `range`                                | Pause distance in blocks for this playback: the entity only moves while a player is within `range` blocks of it. `0` (default) uses the global range (`#survirec:v1/range`, 128 by default) |
 | `tag`                                  | Triggering the block again replaces the entity with this tag. The tag is global to the world: use a unique one per build, otherwise two copies of a build erase each other's entities |
 | `group`                                | Group name. Entities of the same group start and finish together (see below). `loop` then applies to the whole group |
@@ -306,8 +324,9 @@ To copy the datapack straight into a world after each build, uncomment `build_co
 | `user/load.py`             | Objectives, world state, tick and unload                                      |
 | `user/record.py`, `playback.py`, `spawn.py`, `challenge.py`, `vault.py`, `core.py` | Recording, playback, spawning, challenges, block copies, management |
 | `user/block.py`            | Block reading on top of Bookshelf Block                                       |
+| `user/library.py`          | Recordings list: folders, alphabetical order, cut and paste, chat list        |
 | `user/menu.py`, `help_pages.py`, `dialogs.py` | Menu item, help dialogs, other dialogs                     |
-| `user/resources.py`        | Dimension, block and item tags, advancements                                  |
+| `user/resources.py`        | Dimension, block and item tags, advancements, loot table                      |
 | `upload.py`                | Publishes a release (GitHub, Modrinth, Smithed)                               |
 | `CHANGELOG.md`             | Changes of every version                                                      |
 

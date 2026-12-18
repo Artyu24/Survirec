@@ -150,7 +150,7 @@ scoreboard players operation @s {ns}.player_id = #next_player_id {ns}.data
 """)
 
 	write_versioned_function("challenge/spawn_double", f"""
-$data modify storage {storage.call} spawn set value {{name:"ch_$(id)_$(player_id)",entity:"minecraft:mannequin",range:0,size:1,loop:0,group_id:$(group_id),walk_back:$(walk_back),speed:100,delay:0,tag:"sv_$(id)_$(player_id)",pose:"",skin:"",texture:"",head:"",chest:"",legs:"",feet:"",mainhand:"",offhand:""}}
+$data modify storage {storage.call} spawn set value {{name:"ch_$(id)_$(player_id)",entity:"minecraft:mannequin",range:0,size:1,loop:0,group_id:$(group_id),walk_back:$(walk_back),speed:100,start_at:0,tag:"sv_$(id)_$(player_id)",pose:"",skin:"",texture:"",head:"",chest:"",legs:"",feet:"",mainhand:"",offhand:""}}
 function {functions}/challenge/spawn_at_start with storage {recording} meta
 """)
 

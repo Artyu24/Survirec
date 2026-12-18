@@ -16,7 +16,7 @@ MENU_COMMANDS: tuple[tuple[str, str, str, str], ...] = (
 	("■ Arrêter", "red", "stop", "Termine ton enregistrement et affiche les boutons de copie"),
 	("Arrêter + retour", "red", "stop_loop", "Termine et ajoute un retour au départ (boucle propre)"),
 	("✖ Annuler", "red", "abort", "Annule ton enregistrement en cours"),
-	("📂 Mes enregistrements", "", "records", "Rejouer, recopier ou supprimer tes séquences"),
+	("📂 Enregistrements", "", "records", "Les séquences de tout le monde, rangées en dossiers : rejouer, recopier, ranger"),
 	("📋 Commandes à copier", "", "commands", "Les commandes utiles, prêtes à coller"),
 )
 """ Menu buttons running an entry point: (label, color, entry point, tooltip). """

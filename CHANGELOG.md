@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0
+- Added: `wait` playback field, ticks before the entity appears. Its position is taken when the command runs, and `kill` removes it while it waits.
+- Added: recordings folders. `records` lists the recordings of every player, folders first, then recordings, both in alphabetical order, 10 per page, with the author of each recording. Buttons create, rename, delete, cut and paste folders and recordings, folders can hold folders. New entry points: `browse`, `folder_create`, `folder_rename`, `folder_delete`, `cut`, `paste`.
+- Changed: `start` refuses a name already saved or being recorded by another player, instead of replacing the saved recording.
+- Changed: recordings saved before 1.5.0 are sorted into the root folder when the world loads.
+- Changed: playback field `delay` is renamed `start_at` (it never delayed anything, it starts the entity further into the sequence). `delay` still works in existing command blocks.
+
 ## 1.4.0
 - Added: `loot` playback field, a loot table whose item an `item_display` shows.
 - Added: `skin_model` playback field, `"slim"` or `"wide"` arms for a mannequin.
