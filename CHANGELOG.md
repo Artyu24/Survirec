@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1
+- Changed: Minecraft 26.4 or newer is required, with Bookshelf Block 4.3.0 included.
+- Changed: the block display copy of an export writes `block_state:{id:"minecraft:stone"}`, the format Minecraft reads since 26.3. Command blocks holding `block_state:{Name:...,Properties:{...}}` in the `nbt` field still work.
+
 ## 1.5.0
 - Added: `wait` playback field, ticks before the entity appears. Its position is taken when the command runs, and `kill` removes it while it waits.
 - Added: recordings folders. `records` lists the recordings of every player, folders first, then recordings, both in alphabetical order, 10 per page, with the author of each recording. Buttons create, rename, delete, cut and paste folders and recordings, folders can hold folders. New entry points: `browse`, `folder_create`, `folder_rename`, `folder_delete`, `cut`, `paste`.
