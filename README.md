@@ -13,7 +13,7 @@ No mods, no resource pack: only commands.
 - 🧩 Follows the [Smithed conventions](https://docs.smithed.dev/conventions/).
 
 📦 **Embedded library**: package it inside your datapack rather than shipping it separately. Several datapacks can embed different versions of Survirec in the same world: only the newest one runs (see Conventions).
-Developed for Minecraft Java **26.2**. Depends on [Bookshelf Block](https://docs.mcbookshelf.dev/en/latest/modules/block.html) (`bs.block`), already included in `Survirec_datapack_with_libs.zip`.
+Developed for Minecraft Java **26.4**. Depends on [Bookshelf Block](https://docs.mcbookshelf.dev/en/latest/modules/block.html) (`bs.block`), already included in `Survirec_datapack_with_libs.zip`.
 
 Made by **Artyu24**.
 

@@ -59,7 +59,7 @@ PLAYBACK_PROFILES: tuple[PlaybackProfile, ...] = (
 	PlaybackProfile("Mannequin", '"minecraft:mannequin"', "{}", own_fields=("hit_players", "pose", "skin", "texture", "skin_model", *EQUIPMENT_FIELDS)),
 	PlaybackProfile("Mob", '"minecraft:zombie"', "{}", own_fields=("hit_players", *EQUIPMENT_FIELDS)),
 	PlaybackProfile("Objet", '"minecraft:item_display"', '{item:{id:"minecraft:diamond_sword"}}', hint="item_display", own_fields=("loot", "yaw_offset")),
-	PlaybackProfile("Bloc", '"minecraft:block_display"', '{block_state:{Name:"minecraft:stone"}}', hint="block_display", own_fields=("yaw_offset",)),
+	PlaybackProfile("Bloc", '"minecraft:block_display"', '{block_state:{id:"minecraft:stone"}}', hint="block_display", own_fields=("yaw_offset",)),
 	PlaybackProfile("Texte", '"minecraft:text_display"', '{text:"Bonjour",billboard:"center"}', hint="text_display", own_fields=("yaw_offset",)),
 )
 """ Playback command copies offered at the end of an export, one per kind of entity. """

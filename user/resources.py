@@ -84,7 +84,7 @@ def main() -> None:
 	# Playback entities moved and sized their own way
 	# The author of a recording: a head filled with the profile of the player running /loot
 	data[ns].loot_tables["player_head"] = set_json_encoder(LootTable({"pools": [{"rolls": 1, "entries": [{
-		"type": "minecraft:item", "name": "minecraft:player_head", "functions": [{"function": "minecraft:fill_player_head", "entity": "this"}],
+		"type": "minecraft:item", "name": "minecraft:player_head", "modifier": [{"type": "minecraft:fill_player_head", "entity": "this"}],
 	}]}]}))
 	data[ns].entity_type_tags["displays"] = set_json_encoder(EntityTypeTag({"values": ["minecraft:item_display", "minecraft:block_display", "minecraft:text_display"]}))
 
