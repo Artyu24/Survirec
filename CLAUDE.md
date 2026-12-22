@@ -1,11 +1,11 @@
 # Survirec - notes pour Claude
 
-Librairie datapack vanilla **Minecraft Java 26.2** (Smithed + StewBeet, auteur **Artyu24**). Elle enregistre les mouvements et actions d'un joueur et les rejoue avec des mannequins (ou d'autres entités). Le README décrit l'API publique.
+Librairie datapack vanilla **Minecraft Java 26.4** (Smithed + StewBeet, auteur **Artyu24**). Elle enregistre les mouvements et actions d'un joueur et les rejoue avec des mannequins (ou d'autres entités). Le README décrit l'API publique.
 
 ## Règles du projet (à respecter)
 - **Version 1.0.0 atteinte** : ne jamais casser l'API publique (`#survirec:v1/...`, leurs champs, le format des séquences, les commandes déjà copiées dans des command blocks). La version ne change que sur demande d'Artyu24 : sans demande, ajouts et correctifs vont dans la version en cours (entrée du CHANGELOG comprise). Quand il demande une montée, une feature = version mineure (1.x.0), un correctif = patch (1.0.x). Un changement incompatible va dans des tags `#survirec:v2/...` à côté de `v1`.
 - À chaque changement : entrée dans `CHANGELOG.md` (sous la version en cours), README et aide en jeu (`user/help_pages.py`) à jour. Une montée de version se fait dans `beet.yml` et `pyproject.toml`.
-- Rester en **26.2**. Le passage en 26.3 se fait seulement sur demande (Bookshelf suivra : 4.1.x pour 26.2, 4.2.x pour 26.3).
+- Rester en **26.4**. Le passage à une version suivante se fait seulement sur demande, avec le Bookshelf qui la prend en charge (4.3.x pour 26.4).
 - **Aucun /trigger**. Un non-op ne doit pouvoir lancer aucune commande du pack lui-même. Seules les épreuves (challenges) servent aux non-op, via un bouton qui active un command block.
 - Le menu, l'aide, les boutons copier et le QuickStart n'utilisent **que** les tags publics `#survirec:v1/...`, jamais de fonctions versionnées (`survirec:v1.x.y/...`) : un lien dans le chat ou un dialog doit survivre à une mise à jour.
 - Aide en français, seul le mot expliqué en gras, sans fioritures.

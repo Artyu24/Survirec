@@ -134,6 +134,9 @@ execute unless data storage {call} spawn{{pose:""}} run function {functions}/spa
 execute if entity @s[type=#{ns}:displays] run function {functions}/spawn/init_display
 # the nbt field comes last so it wins, but never over the tags that make the entity a playback entity
 data remove storage {call} spawn.nbt.Tags
+# command blocks copied in 26.2 write a block_state with Name and Properties, the game reads id and properties
+execute if data storage {call} spawn.nbt.block_state.Name run data modify storage {call} spawn.nbt.block_state.id set from storage {call} spawn.nbt.block_state.Name
+execute if data storage {call} spawn.nbt.block_state.Properties run data modify storage {call} spawn.nbt.block_state.properties set from storage {call} spawn.nbt.block_state.Properties
 scoreboard players set #nbt_key_count {ns}.data 0
 execute store result score #nbt_key_count {ns}.data run data get storage {call} spawn.nbt
 execute if score #nbt_key_count {ns}.data matches 1.. run function {functions}/spawn/merge_nbt with storage {call} spawn
